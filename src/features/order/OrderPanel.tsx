@@ -4,6 +4,12 @@ import { BUSINESS, CONTACT } from '../../config'
 import type { OrderItem } from './useOrder'
 import { buildWhatsAppMessage, buildWhatsAppUrl } from './whatsapp'
 
+// La landing es un sitio estático en el VPS: los pedidos los guarda la API de
+// la app de pedidos (mismo trigger hacia el dashboard).
+const ORDERS_API_URL =
+  (import.meta.env.VITE_ORDERS_API_URL as string | undefined)?.trim() ||
+  'https://pedidos.carnicosgustavo.com/api/orders'
+
 function canSendWhatsApp(phoneE164: string) {
   const digits = phoneE164.replace(/[^\d]/g, '')
   return digits.length >= 11
@@ -64,7 +70,7 @@ export function OrderPanel(props: {
     setOrderId(null)
 
     try {
-      const resp = await fetch('/api/orders', {
+      const resp = await fetch(ORDERS_API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
