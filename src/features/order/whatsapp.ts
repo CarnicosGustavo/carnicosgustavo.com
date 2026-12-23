@@ -17,7 +17,7 @@ export function buildWhatsAppMessage(params: {
 
   const lines: string[] = []
   lines.push('Solicitud de cotización / pedido (B2B)')
-  lines.push(`CEDIS: ${locationLabel}`)
+  lines.push(`Centro de Distribución de Carnicos: ${locationLabel}`)
   lines.push('')
   lines.push(`Negocio: ${checkout.businessName}`)
   lines.push(`Contacto: ${checkout.contactName}`)

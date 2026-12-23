@@ -23,7 +23,7 @@ export function Header() {
   const links: NavLink[] = useMemo(
     () => [
       { label: 'Inicio', href: '#inicio' },
-      { label: 'Nuestro CEDIS', href: '#cedis' },
+      { label: 'Nuestro Centro de Distribución', href: '#cedis' },
       { label: 'Catálogo', href: '#catalogo' },
       { label: 'Restaurantes', href: '#restaurantes' },
       { label: 'Carnicerías', href: '#carnicerias' },
