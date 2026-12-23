@@ -268,7 +268,7 @@ function App() {
               </h2>
               <p className="mt-4 text-sm leading-relaxed text-black/70">
                 Si buscas que tus clientes regresen siempre por la mejor carne de cerdo de la zona,
-                nuestro CEDIS es tu mejor opción de suministro. Proveemos a carnicerías locales con
+                nuestro Centro de Distribución de Carnicos es tu mejor opción de suministro. Proveemos a carnicerías locales con
                 canales y cortes primarios de cerdo de la más alta frescura.
               </p>
               <ul className="mt-6 list-disc space-y-2 pl-5 text-sm text-black/70">

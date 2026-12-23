@@ -4,7 +4,7 @@ const locationLabel = env.VITE_LOCATION_LABEL?.trim() || 'Naucalpan, Estado de M
 
 export const BUSINESS = {
   name: 'Cárnicos Gustavo',
-  tagline: 'Centro de Distribución (CEDIS) de Cerdo',
+  tagline: 'Centro de Distribución de Carnicos',
   locationLabel,
 }
 
