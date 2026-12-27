@@ -31,18 +31,28 @@ export function OrderPanel(props: {
   const { open, items, onClose, onIncrement, onDecrement, onSetUnit, onSetQuantity, onRemove, onClear } = props
   const [businessName, setBusinessName] = useState('')
   const [contactName, setContactName] = useState('')
-  const [phone, setPhone] = useState('')
-
-  // Pre-rellena el teléfono si el link trae ?tel= o ?phone=
-  useEffect(() => {
+  const [phone, setPhone] = useState(() => {
+    if (typeof window === 'undefined') return ''
     try {
       const params = new URLSearchParams(window.location.search)
       const urlPhone = (params.get('tel') ?? params.get('phone') ?? '').replace(/[^\d]/g, '')
-      if (urlPhone.length >= 7) setPhone(urlPhone)
+      return urlPhone.length >= 7 ? urlPhone : ''
     } catch {
-      /* noop */
+      return ''
     }
-  }, [])
+  })
+
+  useEffect(() => {
+    if (!open) return
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') onClose()
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [open, onClose])
+
   const [deliveryAddress, setDeliveryAddress] = useState('')
   const [notes, setNotes] = useState('')
   const [saveState, setSaveState] = useState<SaveState>('idle')
@@ -132,82 +142,117 @@ export function OrderPanel(props: {
   }
 
   return (
-    <div className="fixed inset-0 z-50">
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} aria-hidden="true" />
+    <div className="fixed inset-0 z-[70]">
+      <div
+        className="absolute inset-0 bg-black/75 backdrop-blur-[2px]"
+        onClick={onClose}
+        aria-hidden="true"
+      />
 
-      <div className="absolute inset-x-0 bottom-0 mx-auto max-h-[90svh] w-full max-w-2xl overflow-hidden rounded-t-2xl bg-white shadow-soft">
-        <div className="flex items-center justify-between border-b border-black/10 px-4 py-3">
-          <div>
-            <div className="text-sm font-extrabold text-cg-black">Tu pedido</div>
-            <div className="text-xs text-black/60">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Tu pedido"
+        className="absolute inset-x-0 bottom-0 mx-auto flex max-h-[94svh] w-full max-w-4xl flex-col overflow-hidden rounded-t-[2px] border border-cg-linea bg-cg-superficie shadow-2xl shadow-black/60 lg:inset-0 lg:my-auto lg:max-h-[90svh] lg:rounded-[2px]"
+      >
+        <div className="flex shrink-0 items-center justify-between gap-4 border-b border-cg-linea bg-cg-superficie px-4 py-3 sm:px-5">
+          <div className="min-w-0">
+            <div className="eyebrow">Panel de pedido</div>
+            <h2 className="mt-1 font-display text-2xl font-semibold uppercase leading-none tracking-wide text-cg-hueso">
+              Tu pedido
+            </h2>
+            <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.1em] text-cg-acero">
               {items.length} productos · {totalUnits} unidades
-            </div>
+            </p>
           </div>
+
           <button
             type="button"
-            className="rounded border border-black/15 px-3 py-2 text-sm font-extrabold text-cg-black hover:bg-cg-gray"
+            className="btn btn-outline shrink-0 !min-h-10 !px-3 !py-2 !text-xs"
             onClick={onClose}
           >
             Cerrar
           </button>
         </div>
 
-        <div className="grid grid-cols-1 gap-0 md:grid-cols-2">
-          <div className="max-h-[70svh] overflow-auto p-4">
+        <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:overflow-hidden">
+          <section
+            className="min-h-0 border-b border-cg-linea p-4 sm:p-5 lg:overflow-y-auto lg:border-b-0 lg:border-r"
+            aria-label="Productos del pedido"
+          >
             {items.length === 0 ? (
-              <div className="rounded bg-cg-gray p-4 text-sm text-black/70">
+              <div className="border border-dashed border-cg-linea bg-cg-carbon p-5 text-sm leading-relaxed text-cg-acero">
                 Aún no agregas productos. Ve al catálogo y arma tu pedido.
               </div>
             ) : (
               <div className="flex flex-col gap-3">
                 {items.map((item) => (
-                  <div
+                  <article
                     key={item.productId}
-                    className="flex items-start justify-between gap-3 rounded border border-black/10 bg-white p-3"
+                    className="border border-cg-linea bg-cg-carbon p-3 transition-colors hover:border-cg-acero/40"
                   >
-                    <div className="min-w-0">
-                      <div className="truncate text-sm font-extrabold text-cg-black">{item.name}</div>
-                      <div className="mt-2 flex items-center gap-2">
-                        <button
-                          type="button"
-                          className="inline-flex h-9 w-9 items-center justify-center rounded border border-black/15 text-lg font-extrabold text-cg-black hover:bg-cg-gray"
-                          onClick={() => onDecrement(item.productId)}
-                          aria-label="Disminuir"
-                        >
-                          −
-                        </button>
-                        <input
-                          type="text"
-                          inputMode="decimal"
-                          value={String(item.quantity)}
-                          onChange={(e) => {
-                            let raw = e.target.value.replace(/[^\d.]/g, '')
-                            const d = raw.indexOf('.')
-                            if (d !== -1) raw = raw.slice(0, d + 1) + raw.slice(d + 1).replace(/\./g, '')
-                            const v = parseFloat(raw)
-                            if (Number.isFinite(v) && v > 0) onSetQuantity(item.productId, v)
-                          }}
-                          onFocus={(e) => e.currentTarget.select()}
-                          className="h-9 w-14 rounded border border-black/15 text-center text-sm font-extrabold text-cg-black outline-none focus:border-cg-red"
-                        />
-                        <button
-                          type="button"
-                          className="inline-flex h-9 w-9 items-center justify-center rounded border border-black/15 text-lg font-extrabold text-cg-black hover:bg-cg-gray"
-                          onClick={() => onIncrement(item.productId)}
-                          aria-label="Aumentar"
-                        >
-                          +
-                        </button>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <h3 className="truncate font-display text-lg font-semibold uppercase leading-tight tracking-wide text-cg-hueso">
+                          {item.name}
+                        </h3>
                       </div>
-                      {/* Selector de unidad */}
-                      <div className="mt-2 inline-flex overflow-hidden rounded border border-black/15">
+
+                      <button
+                        type="button"
+                        className="shrink-0 border border-cg-linea px-2 py-1 font-mono text-[10px] uppercase tracking-[0.1em] text-cg-acero transition-colors hover:border-cg-hueso/40 hover:text-cg-hueso"
+                        onClick={() => onRemove(item.productId)}
+                      >
+                        Quitar
+                      </button>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        className="inline-flex h-9 w-9 items-center justify-center border border-cg-linea bg-cg-superficie-2 font-mono text-lg text-cg-hueso transition-colors hover:border-cg-hueso/40"
+                        onClick={() => onDecrement(item.productId)}
+                        aria-label={`Disminuir cantidad de ${item.name}`}
+                      >
+                        −
+                      </button>
+
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        value={String(item.quantity)}
+                        onChange={(e) => {
+                          let raw = e.target.value.replace(/[^\d.]/g, '')
+                          const d = raw.indexOf('.')
+                          if (d !== -1) raw = raw.slice(0, d + 1) + raw.slice(d + 1).replace(/\./g, '')
+                          const v = parseFloat(raw)
+                          if (Number.isFinite(v) && v > 0) onSetQuantity(item.productId, v)
+                        }}
+                        onFocus={(e) => e.currentTarget.select()}
+                        className="h-9 w-16 border border-cg-linea bg-cg-carbon text-center font-mono text-sm font-medium text-cg-hueso outline-none transition-colors focus:border-cg-hueso/50"
+                        aria-label={`Cantidad de ${item.name}`}
+                      />
+
+                      <button
+                        type="button"
+                        className="inline-flex h-9 w-9 items-center justify-center border border-cg-linea bg-cg-superficie-2 font-mono text-lg text-cg-hueso transition-colors hover:border-cg-hueso/40"
+                        onClick={() => onIncrement(item.productId)}
+                        aria-label={`Aumentar cantidad de ${item.name}`}
+                      >
+                        +
+                      </button>
+
+                      <div className="ml-auto inline-flex overflow-hidden border border-cg-linea" aria-label={`Unidad de ${item.name}`}>
                         <button
                           type="button"
                           onClick={() => onSetUnit(item.productId, 'piezas')}
                           className={[
-                            'px-3 py-1 text-xs font-extrabold',
-                            item.unit === 'piezas' ? 'bg-cg-red text-white' : 'bg-white text-cg-black',
+                            'min-h-9 px-3 font-mono text-[10px] uppercase tracking-[0.1em] transition-colors',
+                            item.unit === 'piezas'
+                              ? 'bg-cg-rojo text-cg-hueso hover:bg-cg-rojo-vivo'
+                              : 'bg-cg-carbon text-cg-acero hover:bg-cg-superficie-2 hover:text-cg-hueso',
                           ].join(' ')}
+                          aria-pressed={item.unit === 'piezas'}
                         >
                           Piezas
                         </button>
@@ -215,99 +260,139 @@ export function OrderPanel(props: {
                           type="button"
                           onClick={() => onSetUnit(item.productId, 'kg')}
                           className={[
-                            'px-3 py-1 text-xs font-extrabold',
-                            item.unit === 'kg' ? 'bg-cg-red text-white' : 'bg-white text-cg-black',
+                            'min-h-9 px-3 font-mono text-[10px] uppercase tracking-[0.1em] transition-colors',
+                            item.unit === 'kg'
+                              ? 'bg-cg-rojo text-cg-hueso hover:bg-cg-rojo-vivo'
+                              : 'bg-cg-carbon text-cg-acero hover:bg-cg-superficie-2 hover:text-cg-hueso',
                           ].join(' ')}
+                          aria-pressed={item.unit === 'kg'}
                         >
                           Kg
                         </button>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      className="rounded border border-black/15 px-2 py-1 text-xs font-extrabold text-black/70 hover:bg-cg-gray"
-                      onClick={() => onRemove(item.productId)}
-                    >
-                      Quitar
-                    </button>
-                  </div>
+                  </article>
                 ))}
 
                 <button
                   type="button"
-                  className="rounded border border-black/15 px-3 py-2 text-sm font-extrabold text-cg-black hover:bg-cg-gray"
+                  className="btn btn-outline w-full !min-h-10 !py-2 !text-xs"
                   onClick={onClear}
                 >
                   Vaciar pedido
                 </button>
               </div>
             )}
-          </div>
+          </section>
 
-          <div className="border-t border-black/10 p-4 md:border-l md:border-t-0">
-            <div className="text-sm font-extrabold text-cg-black">Datos para la cotización</div>
-            <div className="mt-1 text-xs text-black/60">
+          <section
+            className="min-h-0 p-4 sm:p-5 lg:overflow-y-auto"
+            aria-label="Datos para la cotización"
+          >
+            <div className="eyebrow">Cotización</div>
+            <h3 className="mt-2 font-display text-xl font-semibold uppercase leading-tight tracking-wide text-cg-hueso">
+              Datos para la cotización
+            </h3>
+            <p className="mt-1 text-sm leading-relaxed text-cg-acero">
               Esto arma el mensaje que se enviará por WhatsApp.
-            </div>
+            </p>
 
-            <div className="mt-4 flex flex-col gap-3">
+            <div className="mt-5 flex flex-col gap-4">
               <div>
-                <label className="text-xs font-semibold text-black/70">Nombre del negocio</label>
+                <label
+                  htmlFor="order-business-name"
+                  className="font-mono text-[10px] uppercase tracking-[0.12em] text-cg-acero"
+                >
+                  Nombre del negocio
+                </label>
                 <input
+                  id="order-business-name"
                   value={businessName}
                   onChange={(e) => setBusinessName(e.target.value)}
-                  className="mt-1 w-full rounded border border-black/15 px-3 py-2 text-sm outline-none focus:border-cg-red"
+                  className="mt-1.5 min-h-11 w-full border border-cg-linea bg-cg-carbon px-3 py-2 text-sm text-cg-hueso outline-none transition-colors placeholder:text-cg-acero focus:border-cg-hueso/50"
                   placeholder="Ej. Taquería Los Amigos"
                 />
               </div>
+
               <div>
-                <label className="text-xs font-semibold text-black/70">Nombre de contacto</label>
+                <label
+                  htmlFor="order-contact-name"
+                  className="font-mono text-[10px] uppercase tracking-[0.12em] text-cg-acero"
+                >
+                  Nombre de contacto
+                </label>
                 <input
+                  id="order-contact-name"
                   value={contactName}
                   onChange={(e) => setContactName(e.target.value)}
-                  className="mt-1 w-full rounded border border-black/15 px-3 py-2 text-sm outline-none focus:border-cg-red"
+                  className="mt-1.5 min-h-11 w-full border border-cg-linea bg-cg-carbon px-3 py-2 text-sm text-cg-hueso outline-none transition-colors placeholder:text-cg-acero focus:border-cg-hueso/50"
                   placeholder="Ej. Juan Pérez"
                 />
               </div>
+
               <div>
-                <label className="text-xs font-semibold text-black/70">Teléfono</label>
+                <label
+                  htmlFor="order-phone"
+                  className="font-mono text-[10px] uppercase tracking-[0.12em] text-cg-acero"
+                >
+                  Teléfono
+                </label>
                 <input
+                  id="order-phone"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="mt-1 w-full rounded border border-black/15 px-3 py-2 text-sm outline-none focus:border-cg-red"
+                  className="mt-1.5 min-h-11 w-full border border-cg-linea bg-cg-carbon px-3 py-2 text-sm text-cg-hueso outline-none transition-colors placeholder:text-cg-acero focus:border-cg-hueso/50"
                   placeholder="Ej. 55 1234 5678"
                   inputMode="tel"
                 />
               </div>
+
               <div>
-                <label className="text-xs font-semibold text-black/70">
+                <label
+                  htmlFor="order-delivery-address"
+                  className="font-mono text-[10px] uppercase tracking-[0.12em] text-cg-acero"
+                >
                   Dirección de entrega (opcional)
                 </label>
                 <input
+                  id="order-delivery-address"
                   value={deliveryAddress}
                   onChange={(e) => setDeliveryAddress(e.target.value)}
-                  className="mt-1 w-full rounded border border-black/15 px-3 py-2 text-sm outline-none focus:border-cg-red"
+                  className="mt-1.5 min-h-11 w-full border border-cg-linea bg-cg-carbon px-3 py-2 text-sm text-cg-hueso outline-none transition-colors placeholder:text-cg-acero focus:border-cg-hueso/50"
                   placeholder="Colonia, calle y número"
                 />
               </div>
+
               <div>
-                <label className="text-xs font-semibold text-black/70">Notas (opcional)</label>
+                <label
+                  htmlFor="order-notes"
+                  className="font-mono text-[10px] uppercase tracking-[0.12em] text-cg-acero"
+                >
+                  Notas (opcional)
+                </label>
                 <textarea
+                  id="order-notes"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="mt-1 min-h-20 w-full resize-none rounded border border-black/15 px-3 py-2 text-sm outline-none focus:border-cg-red"
+                  className="mt-1.5 min-h-24 w-full resize-y border border-cg-linea bg-cg-carbon px-3 py-2 text-sm leading-relaxed text-cg-hueso outline-none transition-colors placeholder:text-cg-acero focus:border-cg-hueso/50"
                   placeholder="Preferencias de corte, empaque, horarios, etc."
                 />
               </div>
 
               {saveState === 'success' && orderId && (
-                <div className="rounded border border-green-500/20 bg-green-500/5 p-3 text-xs text-green-700">
+                <div
+                  role="status"
+                  className="border border-emerald-400/40 bg-emerald-400/10 p-3 text-sm text-emerald-200"
+                >
                   ✓ Pedido guardado exitosamente (ID: {orderId})
                 </div>
               )}
 
               {saveState === 'error' && saveError && (
-                <div className="rounded border border-cg-red/20 bg-cg-red/5 p-3 text-xs text-black/70">
+                <div
+                  role="alert"
+                  className="border border-cg-rojo-vivo/60 bg-cg-rojo/10 p-3 text-sm leading-relaxed text-cg-hueso"
+                >
                   ✗ Error: {saveError}
                 </div>
               )}
@@ -317,7 +402,7 @@ export function OrderPanel(props: {
                   type="button"
                   disabled={!formValid || items.length === 0 || isSavingOrLoading}
                   onClick={saveOrder}
-                  className="inline-flex items-center justify-center rounded bg-cg-red px-4 py-3 text-sm font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-50"
+                  className="btn btn-primary w-full disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {saveState === 'saving' ? 'Guardando…' : 'Guardar pedido'}
                 </button>
@@ -326,7 +411,7 @@ export function OrderPanel(props: {
                   <button
                     type="button"
                     onClick={shareWhatsApp}
-                    className="inline-flex items-center justify-center rounded border-2 border-cg-red px-4 py-3 text-sm font-extrabold text-cg-red hover:bg-cg-red/5"
+                    className="btn btn-outline w-full"
                   >
                     Compartir por WhatsApp (opcional)
                   </button>
@@ -336,7 +421,7 @@ export function OrderPanel(props: {
                   <button
                     type="button"
                     onClick={resetForm}
-                    className="inline-flex items-center justify-center rounded border border-black/15 px-4 py-3 text-sm font-extrabold text-cg-black hover:bg-cg-gray"
+                    className="btn btn-outline w-full"
                   >
                     Nuevo pedido
                   </button>
@@ -344,12 +429,12 @@ export function OrderPanel(props: {
               </div>
 
               {!formValid && (
-                <div className="text-xs text-black/60">
+                <p className="font-mono text-[11px] leading-relaxed text-cg-acero">
                   Completa: {missing.join(', ')}.
-                </div>
+                </p>
               )}
             </div>
-          </div>
+          </section>
         </div>
       </div>
     </div>

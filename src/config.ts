@@ -9,11 +9,12 @@ export const BUSINESS = {
 }
 
 export const CONTACT = {
-  whatsappPhoneE164: env.VITE_WHATSAPP_PHONE?.trim() || '',
+  whatsappPhoneE164: env.VITE_WHATSAPP_PHONE?.trim() || '525646330146',
 }
 
 export const LINKS = {
   googleMapsSearchUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
     BUSINESS.locationLabel,
   )}`,
+  ordersApp: 'https://pedidos.carnicosgustavo.com/',
 }

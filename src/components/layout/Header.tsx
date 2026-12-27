@@ -1,96 +1,150 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { BUSINESS, LINKS } from '../../config'
 
-import { BUSINESS } from '../../config'
-
-type NavLink = {
-  label: string
-  href: string
-}
+const navigation = [
+  { label: 'Despiece', href: '#despiece' },
+  { label: 'Obrador', href: '#obrador' },
+  { label: 'Contacto', href: '#contacto' },
+]
 
 export function Header() {
-  const [open, setOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const [compact, setCompact] = useState(false)
 
   useEffect(() => {
-    function onScroll() {
-      setCompact(window.scrollY > 12)
-    }
-    onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
+    const handleScroll = () => setCompact(window.scrollY > 24)
+    handleScroll()
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
-  const links: NavLink[] = useMemo(
-    () => [
-      { label: 'Inicio', href: '#inicio' },
-      { label: 'Nuestro Centro de Distribución', href: '#cedis' },
-      { label: 'Catálogo', href: '#catalogo' },
-      { label: 'Restaurantes', href: '#restaurantes' },
-      { label: 'Carnicerías', href: '#carnicerias' },
-      { label: 'Contacto', href: '#contacto' },
-    ],
-    [],
-  )
+  useEffect(() => {
+    if (!menuOpen) return
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [menuOpen])
+
+  const closeMenu = () => setMenuOpen(false)
 
   return (
-    <header className="sticky top-0 z-40 border-b border-black/10 bg-white/90 backdrop-blur">
-      <div
-        className={[
-          'mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 transition-all duration-200',
-          compact ? 'py-2' : 'py-3',
-        ].join(' ')}
-      >
+    <header className="sticky top-0 z-50 border-b border-cg-linea bg-cg-carbon/90 backdrop-blur-md">
+      <div className="mx-auto flex h-[60px] max-w-[1440px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-4 lg:h-[64px] lg:px-8">
         <a
           href="#inicio"
-          className="flex items-center gap-2 font-display text-base font-extrabold tracking-tight text-cg-black"
-          onClick={() => setOpen(false)}
+          className="flex min-w-0 items-center gap-2"
+          aria-label={`${BUSINESS.name}, ir al inicio`}
         >
-          <span className="inline-flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-white ring-1 ring-black/10">
+          <span className="logo-plate shrink-0 p-1">
             <img
-              src="/images/favicon_cerdo.png"
-              alt="Cárnicos Gustavo"
-              className="h-full w-full object-cover"
-              loading="eager"
+              src="/brand/pig-head.webp"
+              alt=""
+              width="36"
+              height="36"
+              decoding="async"
+              className={`object-contain transition-[width,height] duration-200 ${
+                compact ? 'h-7 w-7' : 'h-9 w-9'
+              }`}
             />
           </span>
-          <span className="hidden sm:inline">{BUSINESS.name}</span>
+          <span
+            className={`whitespace-nowrap font-display font-bold uppercase leading-none tracking-[0.06em] text-cg-hueso transition-all duration-200 ${
+              compact ? 'text-[0.92rem] sm:text-[1rem]' : 'text-[0.98rem] sm:text-[1.05rem] lg:text-[1.15rem]'
+            }`}
+          >
+            {BUSINESS.name}
+          </span>
         </a>
 
-        <nav className="hidden items-center gap-5 text-sm font-medium text-cg-black md:flex">
-          {links.map((link) => (
-            <a key={link.href} href={link.href} className="hover:text-cg-red">
-              {link.label}
+        <nav className="hidden items-center gap-7 lg:flex" aria-label="Navegación principal">
+          {navigation.map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              className="border-b border-transparent py-1 font-display text-sm font-semibold uppercase tracking-[0.08em] text-cg-hueso transition-colors hover:border-cg-hueso hover:bg-cg-superficie-2 hover:text-cg-hueso"
+            >
+              {item.label}
             </a>
           ))}
+          <a href={LINKS.ordersApp} className="btn btn-primary min-h-10 px-4 text-sm">
+            Hacer pedido
+          </a>
         </nav>
 
-        <button
-          type="button"
-          className="inline-flex items-center justify-center rounded border border-black/15 px-3 py-2 text-sm font-semibold text-cg-black md:hidden"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-          aria-label="Abrir menú"
-        >
-          Menú
-        </button>
+        <div className="flex items-center gap-2 lg:hidden">
+          <a
+            href={LINKS.ordersApp}
+            className="btn btn-primary hidden min-h-10 px-3 text-xs sm:inline-flex"
+          >
+            Hacer pedido
+          </a>
+          <button
+            type="button"
+            onClick={() => setMenuOpen((current) => !current)}
+            className="grid h-11 w-11 shrink-0 place-items-center border border-cg-linea text-cg-hueso transition-colors hover:bg-cg-superficie-2"
+            aria-expanded={menuOpen}
+            aria-controls="mobile-navigation"
+            aria-label={menuOpen ? 'Cerrar menú' : 'Abrir menú'}
+          >
+            <span className="relative block h-4 w-5" aria-hidden="true">
+              <span
+                className={`absolute left-0 top-0 h-px w-5 bg-current transition-transform ${
+                  menuOpen ? 'translate-y-[7px] rotate-45' : ''
+                }`}
+              />
+              <span
+                className={`absolute left-0 top-[7px] h-px w-5 bg-current transition-opacity ${
+                  menuOpen ? 'opacity-0' : ''
+                }`}
+              />
+              <span
+                className={`absolute bottom-0 left-0 h-px w-5 bg-current transition-transform ${
+                  menuOpen ? '-translate-y-[7px] -rotate-45' : ''
+                }`}
+              />
+            </span>
+          </button>
+        </div>
       </div>
 
-      {open && (
-        <div className="border-t border-black/10 bg-white md:hidden">
-          <div className="mx-auto flex max-w-6xl flex-col px-4 py-3">
-            {links.map((link) => (
+      <AnimatePresence>
+        {menuOpen && (
+          <motion.nav
+            id="mobile-navigation"
+            aria-label="Navegación móvil"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.18 }}
+            className="absolute left-0 top-full w-full overflow-hidden border-b border-cg-linea bg-cg-carbon lg:hidden"
+          >
+            <div className="space-y-1 px-4 py-4">
+              {navigation.map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  onClick={closeMenu}
+                  className="block border-b border-cg-linea px-1 py-3 font-display text-lg font-semibold uppercase tracking-[0.08em] text-cg-hueso transition-colors hover:bg-cg-superficie-2 hover:text-cg-hueso"
+                >
+                  {item.label}
+                </a>
+              ))}
               <a
-                key={link.href}
-                href={link.href}
-                className="rounded px-2 py-2 text-sm font-semibold text-cg-black hover:bg-cg-gray hover:text-cg-red"
-                onClick={() => setOpen(false)}
+                href={LINKS.ordersApp}
+                onClick={closeMenu}
+                className="btn btn-primary mt-4 w-full sm:hidden"
               >
-                {link.label}
+                Hacer pedido
               </a>
-            ))}
-          </div>
-        </div>
-      )}
+            </div>
+          </motion.nav>
+        )}
+      </AnimatePresence>
     </header>
   )
 }
